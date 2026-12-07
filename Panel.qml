@@ -8,13 +8,16 @@ import "Model.js" as Model
 // Thermal Grizzly WireView Pro II: GPU connector watts in the bar; per-pin
 // current, temperatures and faults in the popup. Reads the hwmon device that
 // the wireview_hwmon module registers (fed by wireviewd), so it needs no
-// access to the serial port or the daemon's command socket.
+// access to the serial port or the daemon's command socket. Without the
+// module it reads the daemon's HTTP listener on localhost instead.
 Panel {
   id: root
   moduleName: "martinmose.wireview"
   ipcTarget: "martinmose.wireview"
 
   property var snap: null
+  // The last reading came from the daemon's listener, not hwmon.
+  property bool viaHttp: false
   // Fault bits already notified, so a fault raises one notification when it
   // appears rather than one per poll. Cleared bits re-arm.
   property int notifiedFaults: 0
@@ -34,7 +37,8 @@ Panel {
 
   function openLiveView() {
     close()
-    if (bar) bar.run("omarchy-launch-or-focus-tui wireviewctl top")
+    // Without hwmon, top shows the local device only as a --host.
+    if (bar) bar.run("omarchy-launch-or-focus-tui wireviewctl top" + (viaHttp ? " --host 127.0.0.1" : ""))
   }
 
   // A bar exists per monitor; only the first instance notifies.
@@ -70,6 +74,7 @@ Panel {
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
+        root.viaHttp = Model.viaHttp(text)
         root.snap = Model.snapshot(Model.parse(text))
         root.notifyFaults(root.snap ? root.snap.faultStatus : 0)
       }

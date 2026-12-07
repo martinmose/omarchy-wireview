@@ -21,6 +21,17 @@ sensors 'wireview-*'
 
 The widget only reads `/sys/class/hwmon/*` (found by name, since the `hwmonN` index changes between boots). It needs no access to the serial port or the daemon's socket, and no group membership.
 
+### Without the kernel module
+
+Under Secure Boot with kernel lockdown (Omarchy's Secure Boot) the unsigned DKMS module can't load. A `wireviewd` that drives the device without the module (not in a wireview-hwmon release yet) still serves the readings over its HTTP listener, and the widget reads that when there is no hwmon device. Skip `wireview-hwmon-dkms` and turn the listener on for this machine only in `/etc/wireview/config`:
+
+```
+remote_enabled=1
+bind=127.0.0.1
+```
+
+Then `sudo systemctl restart wireviewd`. Right click opens `wireviewctl top --host 127.0.0.1` in this mode.
+
 ## Install
 
 ```bash
